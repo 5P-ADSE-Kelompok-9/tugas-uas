@@ -29,7 +29,7 @@ public class MeetingController {
         return "index";
     }
 
-    /** Simpan meeting, lalu hasilkan notulen via AI. */
+    /** Susun notulen via AI, lalu simpan meeting sekali (termasuk hasil AI). */
     @PostMapping("/meetings")
     public String create(@Valid @ModelAttribute("meetingForm") MeetingForm form,
                          BindingResult binding,
@@ -40,10 +40,13 @@ public class MeetingController {
             return "index";
         }
 
-        Meeting meeting = meetingService.save(new Meeting(form.getTitle(), form.getTranscript(), null));
+        Meeting meeting = new Meeting(form.getTitle(), form.getTranscript(), null);
 
+        // Isi ringkasan/keputusan/action item di memori; generateNotes tidak melempar exception.
         AiNoteService.NoteResult result = aiNoteService.generateNotes(meeting);
-        meetingService.save(meeting); // simpan hasil AI (ringkasan, keputusan, action item)
+
+        // Simpan sekali: transkrip + hasil AI dalam satu langkah (hindari meeting "hantu").
+        meeting = meetingService.save(meeting);
 
         if (result.success()) {
             redirectAttributes.addFlashAttribute("success", result.message());

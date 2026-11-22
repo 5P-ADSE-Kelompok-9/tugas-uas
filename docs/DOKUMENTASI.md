@@ -247,10 +247,14 @@ export GEMINI_API_KEY=xxxx
 
 ### 4.5 Hasil test
 
-`mvnw test` → **17 test, 0 gagal**:
+`mvnw test` → **18 test, 0 gagal**:
 - `AiNoteServiceTest` (6): JSON valid, markdown fence, malformed→fallback, field hilang,
   error API, respons kosong.
 - `MeetingRepositoryTest` (2): cascade & relasi dua arah, urutan riwayat.
 - `MeetingControllerTest` (6): form, POST valid→redirect, POST kosong→error, list, detail,
   detail hilang→redirect.
 - `ApplicationStartupTest` (3): konteks naik tanpa key asli, `GET /` & `GET /meetings` = 200.
+- `MeetingPersistenceIntegrationTest` (1): hasil AI tersimpan ke DB lewat `MeetingService.save`
+  (H2 in-memory) — sekaligus membuktikan koleksi lazy (action items & decisions)
+  ter-fetch oleh `@EntityGraph` pada `findById` (mencegah LazyInitializationException di
+  halaman detail karena `open-in-view=false`).
