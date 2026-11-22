@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="id" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Riwayat Rapat')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: header}"></header>
+
+<div class="wrap">
+    <a class="back" th:href="@{/}">&#8592; Buat Notulen Baru</a>
+    <div class="card">
+        <h1 style="margin-top:0">Riwayat Rapat</h1>
+        <ul class="meeting-list" th:if="${meetings != null and !meetings.isEmpty()}">
+            <li th:each="m : ${meetings}">
+                <a th:href="@{/meetings/{id}(id=${m.id})}" th:text="${m.title}">Judul</a>
+                <span class="badge" th:text="${#temporals.format(m.createdAt, 'dd MMM yyyy HH:mm')}"></span>
+            </li>
+        </ul>
+        <p class="muted" th:if="${meetings == null or meetings.isEmpty()}">Belum ada rapat tersimpan.</p>
+    </div>
+</div>
+</body>
+</html>

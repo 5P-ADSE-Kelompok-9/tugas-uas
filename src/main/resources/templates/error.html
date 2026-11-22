@@ -1,0 +1,18 @@
+<!DOCTYPE html>
+<html lang="id" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Terjadi Kesalahan')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: header}"></header>
+<div class="wrap">
+    <div class="card">
+        <h1 style="margin-top:0">Terjadi Kesalahan</h1>
+        <p th:if="${message}" th:text="${message}">Maaf, terjadi kesalahan.</p>
+        <p th:unless="${message}">Maaf, halaman tidak dapat ditampilkan.</p>
+        <p class="muted">
+            Kode status: <span th:text="${status}">-</span>
+        </p>
+        <a class="back" th:href="@{/}" style="margin-top:12px">&#8592; Kembali ke Beranda</a>
+    </div>
+</div>
+</body>
+</html>

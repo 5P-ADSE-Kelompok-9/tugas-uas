@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="id" xmlns:th="http://www.thymeleaf.org">
+<head th:fragment="head(title)">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title th:text="${title}">AI Meeting Note Tracker</title>
+    <style>
+        :root { --bg:#f4f6fb; --card:#fff; --primary:#3b5bdb; --border:#dde2ef; --text:#1e2333; --muted:#6b7280; }
+        * { box-sizing: border-box; }
+        body { margin:0; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+               background:var(--bg); color:var(--text); line-height:1.5; }
+        header { background:var(--primary); color:#fff; padding:14px 20px; }
+        header a { color:#fff; text-decoration:none; font-weight:600; margin-right:16px; }
+        header a:hover { text-decoration:underline; }
+        .wrap { max-width:900px; margin:0 auto; padding:20px; }
+        .card { background:var(--card); border:1px solid var(--border); border-radius:12px;
+                padding:20px; margin-bottom:20px; box-shadow:0 1px 3px rgba(0,0,0,.05); }
+        label { display:block; font-weight:600; margin:12px 0 6px; }
+        input, textarea, button { width:100%; padding:10px 12px; border:1px solid var(--border);
+                border-radius:8px; font-size:15px; font-family:inherit; }
+        textarea { min-height:180px; resize:vertical; }
+        button { background:var(--primary); color:#fff; border:none; font-weight:600;
+                 cursor:pointer; margin-top:14px; }
+        button:hover { background:#2f49b3; }
+        .muted { color:var(--muted); font-size:14px; }
+        .flash { padding:12px 16px; border-radius:8px; margin-bottom:16px; font-weight:500; }
+        .flash.success { background:#e6f4ea; color:#1e7d34; }
+        .flash.warning { background:#fff4e5; color:#b5651d; }
+        ul.meeting-list { list-style:none; padding:0; margin:0; }
+        ul.meeting-list li { border-top:1px solid var(--border); padding:12px 0; }
+        ul.meeting-list li:first-child { border-top:none; }
+        ul.meeting-list a { color:var(--primary); font-weight:600; text-decoration:none; }
+        .badge { display:inline-block; background:#eef1fb; color:var(--primary); border-radius:999px;
+                 padding:2px 10px; font-size:12px; margin-left:8px; }
+        .section-title { font-size:18px; font-weight:700; margin:20px 0 8px; }
+        .item { border:1px solid var(--border); border-radius:8px; padding:10px 12px; margin-bottom:8px; }
+        .item .pic { font-size:13px; color:var(--muted); margin-top:4px; }
+        .back { display:inline-block; margin-bottom:16px; color:var(--primary); text-decoration:none; }
+    </style>
+</head>
+<body>
+<header th:fragment="header">
+    <div class="wrap" style="max-width:900px; padding:0 20px;">
+        <a th:href="@{/}">Buat Notulen</a>
+        <a th:href="@{/meetings}">Riwayat</a>
+    </div>
+</header>
+<div class="wrap">
+    <div th:if="${success}" class="flash success" th:text="${success}"></div>
+    <div th:if="${warning}" class="flash warning" th:text="${warning}"></div>
+</div>
+</body>
+</html>

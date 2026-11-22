@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="id" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Detail Rapat')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: header}"></header>
+
+<div class="wrap" th:if="${meeting}">
+    <a class="back" th:href="@{/meetings}">&#8592; Kembali ke Riwayat</a>
+    <div class="card">
+        <h1 style="margin-top:0" th:text="${meeting.title}">Judul</h1>
+        <p class="muted"
+           th:text="'Dibuat: ' + ${#temporals.format(meeting.createdAt, 'dd MMM yyyy HH:mm')}"></p>
+
+        <h2 class="section-title">Ringkasan</h2>
+        <p th:if="${meeting.summary != null and !meeting.summary.isEmpty()}"
+           th:text="${meeting.summary}"></p>
+        <p class="muted" th:if="${meeting.summary == null or meeting.summary.isEmpty()}">
+            Belum ada ringkasan.
+        </p>
+
+        <h2 class="section-title">Keputusan</h2>
+        <div class="item" th:each="d : ${meeting.decisions}" th:text="${d.description}"></div>
+        <p class="muted" th:if="${meeting.decisions == null or meeting.decisions.isEmpty()}">
+            Tidak ada keputusan tercatat.
+        </p>
+
+        <h2 class="section-title">Action Item</h2>
+        <div class="item" th:each="a : ${meeting.actionItems}">
+            <div th:text="${a.description}">Deskripsi</div>
+            <div class="pic">
+                <span th:if="${a.pic != null and !a.pic.isEmpty()}" th:text="'PIC: ' + ${a.pic}"></span>
+                <span th:if="${a.pic == null or a.pic.isEmpty()}">PIC belum ditentukan</span>
+            </div>
+        </div>
+        <p class="muted" th:if="${meeting.actionItems == null or meeting.actionItems.isEmpty()}">
+            Tidak ada action item.
+        </p>
+
+        <h2 class="section-title">Transkrip Asli</h2>
+        <details>
+            <summary class="muted" style="cursor:pointer">Lihat transkrip</summary>
+            <p style="white-space:pre-wrap" th:text="${meeting.transcript}"></p>
+        </details>
+    </div>
+</div>
+</body>
+</html>
