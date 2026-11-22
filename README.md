@@ -1,81 +1,87 @@
 # AI Meeting Note Tracker
 
-Aplikasi web **AI Meeting Note Tracker**: tempel transkrip rapat, aplikasi akan
-menghasilkan **ringkasan**, **action item (dengan PIC)**, dan **keputusan** dalam
-**Bahasa Indonesia** menggunakan **Google Gemini** lewat **Spring AI**.
-
-> Tugas UAS — Spring AI (Java/J2EE). Lihat `inswal.md` dan `PLAN.md`.
+Aplikasi web untuk mengubah transkrip rapat menjadi **ringkasan**, **keputusan**,
+dan **action item (dengan PIC)** dalam Bahasa Indonesia menggunakan
+**Spring AI + Google Gemini**.
 
 ## Teknologi
 
-| Komponen | Versi / Pilihan |
+| Komponen | Versi |
 |---|---|
-| Bahasa | Java 21 (dikompilasi via JDK 25, target `release 21`) |
-| Framework | Spring Boot 3.4.x |
-| AI | Spring AI 1.0.x — Google Gemini Developer API |
-| Model | `gemini-2.5-flash` (free tier, dapat diganti via property) |
+| Bahasa | Java 21 (dikompilasi dengan JDK 25, target `release 21`) |
+| Framework | Spring Boot 3.4.5 |
+| AI | Spring AI 1.1.8 — Google Gemini Developer API |
+| Model | `gemini-2.5-flash` (free tier) |
 | ORM | Hibernate / Spring Data JPA |
-| Database | H2 (file-based `./data/meetingdb`) |
+| Database | H2 file-based (`./data/meetingdb`) |
 | View | Thymeleaf |
-| Build | Maven (via Maven Wrapper `./mvnw`) |
-| Test | JUnit 5, Mockito, MockMvc |
+| Build | Maven Wrapper (`./mvnw`, Maven tidak perlu diinstal) |
+| Test | JUnit 5, Mockito, MockMvc, AssertJ |
 
 ## Prasyarat
 
-- **JDK 21+** (proyek ini diuji dengan JDK 25, target bytecode 21).
-- **API key Gemini** (gratis): ambil di <https://aistudio.google.com/apikey>.
-- Maven **tidak perlu diinstal** — gunakan `./mvnw` (Windows: `mvnw.cmd`).
+- **JDK 21+** (proyek ini diuji dengan JDK 25).
+- **API key Gemini** (gratis): <https://aistudio.google.com/apikey>.
 
 ## Konfigurasi
 
-Set environment variable berikut (jangan hardcode / commit API key):
+API key dibaca dari environment variable `GEMINI_API_KEY` (tidak pernah di-hardcode):
 
 ```bash
 # Linux / macOS
-export GEMINI_API_KEY="xxxxx"
+export GEMINI_API_KEY="xxxx"
 
 # Windows PowerShell
-setx GEMINI_API_KEY "xxxxx"
+setx GEMINI_API_KEY "xxxx"
 ```
 
-Model dapat diganti tanpa mengubah kode melalui `application.properties`:
-`spring.ai.google.genai.chat.options.model=gemini-2.5-flash`.
+Model dan parameter lain dapat diubah tanpa menyentuh kode di `application.properties`:
+
+```properties
+spring.ai.google.genai.chat.options.model=gemini-2.5-flash
+spring.ai.google.genai.chat.options.temperature=0.2
+```
 
 ## Menjalankan
 
 ```bash
-./mvnw spring-boot:run
-# lalu buka http://localhost:8080
+./mvnw spring-boot:run          # Linux/macOS
+mvnw.cmd spring-boot:run        # Windows
+
+# buka http://localhost:8080
 ```
 
-Jika `GEMINI_API_KEY` kosong, aplikasi tetap berjalan; fitur AI menampilkan
-pesan yang jelas (tidak crash).
+Jika `GEMINI_API_KEY` tidak diisi, aplikasi tetap berjalan dan fitur AI
+menampilkan pesan yang jelas (tidak crash).
 
 ## Pengujian
 
 ```bash
-./mvnw test           # seluruh test
-./mvnw -Dtest=AiNoteServiceTest test   # test terfokus
+./mvnw test                            # seluruh test (19)
+./mvnw -Dtest=AiNoteServiceTest test   # satu kelas test
 ```
 
 ## Struktur Proyek
 
-```
+```text
 src/main/java/com/uas/meetingtracker/
 ├── MeetingTrackerApplication.java
-├── config/       # konfigurasi ChatClient
+├── ai/           # Prompts, NoteResponse (DTO JSON)
+├── config/       # AiConfig (bean ChatClient)
 ├── domain/       # User, Meeting, ActionItem, Decision
-├── repository/   # Spring Data JPA repositories
+├── repository/   # UserRepository, MeetingRepository, ActionItemRepository, DecisionRepository
 ├── service/      # AiNoteService, MeetingService
-├── web/          # MeetingController, MeetingForm
-├── ai/           # prompt & DTO respons JSON
+└── web/          # MeetingController, MeetingForm
+
 src/main/resources/
-├── templates/    # Thymeleaf: index, meetings, meeting-detail
-├── prompts/      # template prompt
-└── application.properties
+├── application.properties
+└── templates/    # index, meetings, meeting-detail, error, fragments/layout
+
+src/test/java/com/uas/meetingtracker/   # 6 kelas test
+docs/DOKUMENTASI.md                     # 5W+1H, UML, ERD, catatan konfigurasi
 ```
 
 ## Status
 
-Selesai — aplikasi fungsional (self-host), 19 test hijau. Lihat `docs/DOKUMENTASI.md`
-untuk dokumentasi lengkap (5W+1H Spring AI, UML, ERD, catatan eksperimen).
+Selesai — aplikasi fungsional untuk self-host dengan **19 test hijau**.
+Dokumentasi lengkap ada di [`docs/DOKUMENTASI.md`](docs/DOKUMENTASI.md).

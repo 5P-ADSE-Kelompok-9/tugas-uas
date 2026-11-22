@@ -3,25 +3,23 @@
 Aplikasi web untuk mengubah transkrip rapat menjadi **ringkasan**, **keputusan**, dan
 **action item (dengan PIC)** dalam Bahasa Indonesia menggunakan **Spring AI + Google Gemini**.
 
-Dokumen ini memenuhi persyaratan dokumentasi (5W+1H, UML, ERD) sebagaimana diminta pada
-`inswal.md`. Sumber kebenaran fungsional ada di `PLAN.md`.
+Sumber kebenaran fungsional ada di `PLAN.md`.
 
 Daftar isi:
 1. [5W+1H Spring AI](#1-5w1h-spring-ai)
 2. [Diagram UML](#2-diagram-uml)
 3. [ERD & Model Data](#3-erd--model-data)
-4. [Catatan Eksperimen & Konfigurasi](#4-catatan-eksperimen--konfigurasi)
+4. [Konfigurasi & Catatan](#4-konfigurasi--catatan)
 
 ---
 
 ## 1. 5W+1H Spring AI
 
-**What (Apa).** Spring AI adalah kerangka kerja (framework) dari Spring yang menyediakan
-abstraksi untuk membangun aplikasi berbasis AI generatif. Inti-nya adalah `ChatClient` —
-API yang seragam untuk berinteraksi dengan berbagai penyedia model (OpenAI, Google Gemini,
-dll.) tanpa mengubah kode aplikasi.
+**What (Apa).** Spring AI adalah framework Spring untuk membangun aplikasi AI generatif.
+Intinya adalah `ChatClient`, API seragam untuk berinteraksi dengan berbagai penyedia model
+tanpa mengubah kode aplikasi.
 
-**Why (Mengapa).** Pada proyek ini Spring AI dipakai agar:
+**Why (Mengapa).** Dipakai agar:
 - integrasi ke Gemini cukup lewat konfigurasi (`application.properties`), bukan SDK mentah;
 - kode tetap mengikuti konvensi Spring (bean, auto-configurasi, injeksi dependensi);
 - penyedia/model mudah diganti tanpa mengubah logika bisnis.
@@ -29,25 +27,25 @@ dll.) tanpa mengubah kode aplikasi.
 **Who (Siapa).** Komponen dan aktor terkait:
 - `ChatClient` (bean di `config/AiConfig`) — pintu masuk memanggil model.
 - `AiNoteService` — logika bisnis AI: membangun prompt, memanggil model, mem-parse JSON.
-- `Prompts` — menyimpan prompt terpusat.
+- `Prompts` — prompt terpusat.
 - `MeetingController` — memicu proses dari UI.
-- Aktor pengguna (mahasiswa) — menempel transkrip lewat peramban.
+- Pengguna — menempel transkrip lewat peramban.
 
-**When (Kapan).** Dipanggil saat pengguna menekan **"Buat Notulen dengan AI"** (`POST /meetings`):
-transkrip disimpan **sekali** setelah notulen (ringkasan/keputusan/action item) dibuat di memori,
-lalu `AiNoteService.generateNotes()` memanggil Gemini satu kali.
+**When (Kapan).** Dipanggil saat pengguna menekan **"Buat Notulen dengan AI"**
+(`POST /meetings`): notulen dibuat di memori, lalu `AiNoteService.generateNotes()`
+memanggil Gemini satu kali, kemudian `Meeting` disimpan sekali.
 
-**Where (Di mana).** Seluruhnya berjalan di sisi server (self-host, satu proses Spring Boot).
+**Where (Di mana).** Seluruhnya di sisi server (self-host, satu proses Spring Boot).
 Panggilan keluar menuju **Google Gemini Developer API** (free tier) via `gemini-2.5-flash`.
 
 **How (Bagaimana).** Alur satu panggilan:
-1. `Prompts.buildGenerateNotesPrompt(transkrip)` membentuk prompt berbahasa Indonesia yang
+1. `Prompts.buildGenerateNotesPrompt(transkrip)` membentuk prompt Bahasa Indonesia yang
    meminta output JSON: `{summary, decisions[], actionItems[]}`.
 2. `chatClient.prompt().user(prompt).call().content()` memanggil Gemini. Properti
    `response-mime-type=application/json` memaksa output JSON.
-3. `ObjectMapper` mem-parse JSON ke `NoteResponse`. Pembungkus ```json ... ``` dibersihkan
+3. `ObjectMapper` mem-parse JSON ke `NoteResponse`, pembungkus ```json … ``` dibersihkan
    lebih dulu. Respons malformed disimpan apa adanya sebagai ringkasan (tidak crash).
-4. Hasil (summary, decisions, action items) diisi ke `Meeting` di memori, lalu disimpan
+4. Hasil (summary, decisions, action items) diisi ke `Meeting` di memori lalu disimpan
    **sekali** lewat `MeetingService.save`. Bila AI gagal, transkrip tetap disimpan.
 
 ---
@@ -120,15 +118,15 @@ sequenceDiagram
 
     U->>C: POST /meetings {title, transcript}
     C->>C: validasi (@Valid)
-    alt input kosong
+    alt input kosong / terlalu panjang
         C-->>U: kembali ke form + pesan error
     else input valid
-        C->>AI: generateNotes(meeting)  (isi di memori)
+        C->>AI: generateNotes(meeting) (isi di memori)
         AI->>G: prompt (minta JSON)
         G-->>AI: JSON {summary, decisions, actionItems}
         AI->>AI: parse & isi meeting
         AI-->>C: NoteResult(success, message)
-        C->>MS: save(meeting)  (sekali: transkrip + hasil AI)
+        C->>MS: save(meeting) (sekali: transkrip + hasil AI)
         MS-->>C: Meeting tersimpan (id)
         C-->>U: redirect /meetings/{id}
     end
@@ -191,12 +189,14 @@ Relasi:
 
 Tabel: `users`, `meetings`, `action_items`, `decisions`. Foreign key: `meetings.user_id`,
 `action_items.meeting_id`, `decisions.meeting_id`. Kolom panjang (`transcript`, `summary`)
-dipetakan sebagai `CLOB`. `ddl-auto=update` (Hibernate membuat/memperbarui skema otomatis).
-DB file: `./data/meetingdb.mv.db`.
+dipetakan sebagai `CLOB`. `ddl-auto=update`. DB file: `./data/meetingdb.mv.db`.
+
+Batas panjang kolom: `title` 200, `action_items.description` 500, `action_items.pic` 150,
+`decisions.description` 1000 karakter.
 
 ---
 
-## 4. Catatan Eksperimen & Konfigurasi
+## 4. Konfigurasi & Catatan
 
 ### 4.1 Konfigurasi Gemini
 
@@ -209,27 +209,26 @@ spring.ai.google.genai.chat.response-mime-type=application/json
 
 API key diambil dari environment variable `GEMINI_API_KEY` (gratis via
 <https://aistudio.google.com/apikey>). Bila tidak diisi, dipakai placeholder `not-configured`
-agar aplikasi tetap dapat di-start; pemanggilan AI lalu menghasilkan pesan ramah (bukan crash).
+agar aplikasi tetap start; pemanggilan AI lalu menghasilkan pesan ramah (bukan crash).
 
-### 4.2 Pemilihan model & artefak (eksperimen)
+### 4.2 Pemilihan model & artefak
 
 | Hal | Hasil / Catatan |
 |---|---|
 | `gemini-1.5-flash` (PLAN) | Deprecated oleh Google. |
-| `gemini-2.0-flash` | **Di-shutdown 1 Juni 2026** — tidak dipakai. |
-| `gemini-2.5-flash` (dipakai) | Free tier aktif (tanpa kartu), default resmi Spring AI. Mudah diganti via property. |
-| Artefak starter | `spring-ai-starter-model-google-genai` baru ada mulai **Spring AI 1.1.7**; 1.0.0 hanya punya Vertex AI (butuh GCP). Dipakai **Spring AI 1.1.8**. |
+| `gemini-2.0-flash` | Di-shutdown 1 Juni 2026 — tidak dipakai. |
+| `gemini-2.5-flash` (dipakai) | Free tier aktif (tanpa kartu), default resmi Spring AI. |
+| Artefak starter | `spring-ai-starter-model-google-genai` baru ada mulai Spring AI 1.1.7; 1.0.0 hanya punya Vertex AI (butuh GCP). |
 
-### 4.3 Kompatibilitas JDK 25 (temuan penting)
+### 4.3 Kompatibilitas JDK 25
 
-Lingkungan memakai **JDK 25** (Microsoft OpenJDK 25) dengan **Spring Boot 3.4.5**:
-- **Lombok dihapus.** Versi bawaan (1.18.36) tidak berfungsi pada JDK 25 (annotation
-  processor diam-diam gagal) → getter/setter ditulis manual.
-- **ByteBuddy dinaikkan ke 1.17.8.** Versi bawaan (1.15.x) membuat Mockito gagal mem-mock
-  kelas konkret pada JDK 25. Override properti `byte-buddy.version`.
-- **URL datasource H2** diganti dari `...;AUTO_SERVER=TRUE;DB_CLOSE_ON_EXIT=FALSE` menjadi
-  `...;DB_CLOSE_ON_EXIT=FALSE` karena H2 2.x menolak kombinasi `AUTO_SERVER=TRUE &&
-  DB_CLOSE_ON_EXIT=FALSE` (menggagalkan DDL).
+Lingkungan memakai **JDK 25** dengan **Spring Boot 3.4.5**:
+- **Lombok tidak dipakai.** Versi bawaan (1.18.36) gagal pada JDK 25 (annotation
+  processor diam-diam tidak berjalan) → getter/setter ditulis manual.
+- **ByteBuddy 1.17.8.** Versi bawaan (1.15.x) membuat Mockito gagal mem-mock kelas
+  konkret pada JDK 25. Diatur via properti `byte-buddy.version`.
+- **URL datasource H2** memakai `...;DB_CLOSE_ON_EXIT=FALSE` (bukan `AUTO_SERVER=TRUE`)
+  karena H2 2.x menolak kombinasi tersebut.
 
 ### 4.4 Cara menjalankan
 
@@ -237,7 +236,6 @@ Lingkungan memakai **JDK 25** (Microsoft OpenJDK 25) dengan **Spring Boot 3.4.5*
 # Windows
 set GEMINI_API_KEY=xxxx
 mvnw.cmd spring-boot:run
-# lalu buka http://localhost:8080
 
 # Linux/macOS
 export GEMINI_API_KEY=xxxx
@@ -247,17 +245,12 @@ export GEMINI_API_KEY=xxxx
 ### 4.5 Hasil test
 
 `mvnw test` → **19 test, 0 gagal**:
-- `AiNoteServiceTest` (6): JSON valid, markdown fence, malformed→fallback, field hilang,
-  error API, respons kosong.
-- `MeetingRepositoryTest` (1): cascade & relasi dua arah saat reload dari DB.
-- `MeetingControllerTest` (7): form, POST valid→redirect, POST kosong→error, POST saat
-  AI gagal→warning flash & tetap simpan, list, detail, detail hilang→redirect.
-- `ApplicationStartupTest` (3): konteks naik dengan placeholder key (di-pin & diverifikasi),
-  `GET /` & `GET /meetings` = 200.
-- `MeetingPersistenceIntegrationTest` (1): hasil AI tersimpan ke DB lewat `MeetingService.save`
-  (H2 in-memory) — sekaligus membuktikan koleksi lazy (action items & decisions)
-  ter-fetch oleh `@EntityGraph` pada `findById` (mencegah LazyInitializationException di
-  halaman detail karena `open-in-view=false`).
-- `MeetingFlowIntegrationTest` (1): end-to-end lewat **controller nyata** (hanya `ChatClient`
-  yang di-mock) — POST `/meetings` lalu cek summary/keputusan/action item benar-benar
-  tersimpan di DB. Regression guard untuk bug "save sebelum generateNotes".
+
+| Kelas test | Jumlah | Cakupan |
+|---|---|---|
+| `AiNoteServiceTest` | 6 | JSON valid, markdown fence, malformed→fallback, field hilang, error API, respons kosong |
+| `MeetingRepositoryTest` | 1 | cascade & relasi dua arah saat reload dari DB |
+| `MeetingControllerTest` | 7 | form, POST valid→redirect, POST kosong→error, AI gagal→warning flash & tetap simpan, list, detail, detail hilang→redirect |
+| `ApplicationStartupTest` | 3 | konteks naik dengan placeholder key (di-pin & diverifikasi), `GET /` & `GET /meetings` = 200 |
+| `MeetingPersistenceIntegrationTest` | 1 | hasil AI tersimpan ke DB; koleksi lazy ter-fetch oleh `@EntityGraph` pada `findById` |
+| `MeetingFlowIntegrationTest` | 1 | end-to-end lewat controller nyata (hanya `ChatClient` yang di-mock) |
