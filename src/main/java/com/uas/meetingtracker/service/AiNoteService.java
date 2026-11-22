@@ -82,22 +82,29 @@ public class AiNoteService {
                             + "Action item & keputusan tidak diekstrak.");
         }
 
-        meeting.setSummary(parsed.getSummary() != null ? parsed.getSummary().trim() : "");
+        meeting.setSummary(parsed.getSummary() != null ? truncate(parsed.getSummary().trim(), 100000) : "");
 
         for (String decision : parsed.getDecisions()) {
             if (decision != null && !decision.isBlank()) {
-                meeting.addDecision(new Decision(decision.trim()));
+                meeting.addDecision(new Decision(truncate(decision.trim(), 1000)));
             }
         }
 
         for (NoteResponse.ActionItemDto item : parsed.getActionItems()) {
             if (item != null && item.getDescription() != null && !item.getDescription().isBlank()) {
-                String pic = (item.getPic() != null && !item.getPic().isBlank()) ? item.getPic().trim() : null;
-                meeting.addActionItem(new ActionItem(item.getDescription().trim(), pic));
+                String pic = (item.getPic() != null && !item.getPic().isBlank())
+                        ? truncate(item.getPic().trim(), 150)
+                        : null;
+                meeting.addActionItem(new ActionItem(truncate(item.getDescription().trim(), 500), pic));
             }
         }
 
         return NoteResult.ok();
+    }
+
+    /** Potong teks agar tidak melebihi batas kolom DB (cegah DataIntegrityViolation). */
+    private static String truncate(String s, int max) {
+        return s.length() <= max ? s : s.substring(0, max);
     }
 
     /**

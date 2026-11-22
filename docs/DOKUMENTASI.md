@@ -34,7 +34,8 @@ dll.) tanpa mengubah kode aplikasi.
 - Aktor pengguna (mahasiswa) — menempel transkrip lewat peramban.
 
 **When (Kapan).** Dipanggil saat pengguna menekan **"Buat Notulen dengan AI"** (`POST /meetings`):
-transkrip disimpan lebih dulu, lalu `AiNoteService.generateNotes()` memanggil Gemini satu kali.
+transkrip disimpan **sekali** setelah notulen (ringkasan/keputusan/action item) dibuat di memori,
+lalu `AiNoteService.generateNotes()` memanggil Gemini satu kali.
 
 **Where (Di mana).** Seluruhnya berjalan di sisi server (self-host, satu proses Spring Boot).
 Panggilan keluar menuju **Google Gemini Developer API** (free tier) via `gemini-2.5-flash`.
@@ -46,7 +47,8 @@ Panggilan keluar menuju **Google Gemini Developer API** (free tier) via `gemini-
    `response-mime-type=application/json` memaksa output JSON.
 3. `ObjectMapper` mem-parse JSON ke `NoteResponse`. Pembungkus ```json ... ``` dibersihkan
    lebih dulu. Respons malformed disimpan apa adanya sebagai ringkasan (tidak crash).
-4. Hasil (summary, decisions, action items) diisi ke `Meeting` dan disimpan.
+4. Hasil (summary, decisions, action items) diisi ke `Meeting` di memori, lalu disimpan
+   **sekali** lewat `MeetingService.save`. Bila AI gagal, transkrip tetap disimpan.
 
 ---
 
@@ -78,7 +80,6 @@ classDiagram
         +Long id
         +String description
         +String pic
-        +boolean done
         +Meeting meeting
     }
     class Decision {
@@ -122,14 +123,13 @@ sequenceDiagram
     alt input kosong
         C-->>U: kembali ke form + pesan error
     else input valid
-        C->>MS: save(Meeting)
-        MS-->>C: Meeting tersimpan
-        C->>AI: generateNotes(meeting)
+        C->>AI: generateNotes(meeting)  (isi di memori)
         AI->>G: prompt (minta JSON)
         G-->>AI: JSON {summary, decisions, actionItems}
         AI->>AI: parse & isi meeting
         AI-->>C: NoteResult(success, message)
-        C->>MS: save(Meeting) (hasil AI)
+        C->>MS: save(meeting)  (sekali: transkrip + hasil AI)
+        MS-->>C: Meeting tersimpan (id)
         C-->>U: redirect /meetings/{id}
     end
 ```
@@ -164,7 +164,6 @@ erDiagram
         bigint meeting_id FK
         varchar description
         varchar pic
-        boolean done
     }
     DECISIONS {
         bigint id PK
@@ -179,7 +178,7 @@ erDiagram
 |---|---|---|
 | User | id, name, email | email unik; disederhanakan (tanpa autentikasi) |
 | Meeting | id, title, transcript, summary, createdAt | milik 1 User; createdAt otomatis (`@PrePersist`) |
-| ActionItem | id, description, pic (opsional), done | bagian dari 1 Meeting |
+| ActionItem | id, description, pic (opsional) | bagian dari 1 Meeting |
 | Decision | id, description | bagian dari 1 Meeting |
 
 Relasi:
@@ -247,14 +246,18 @@ export GEMINI_API_KEY=xxxx
 
 ### 4.5 Hasil test
 
-`mvnw test` → **18 test, 0 gagal**:
+`mvnw test` → **19 test, 0 gagal**:
 - `AiNoteServiceTest` (6): JSON valid, markdown fence, malformed→fallback, field hilang,
   error API, respons kosong.
-- `MeetingRepositoryTest` (2): cascade & relasi dua arah, urutan riwayat.
-- `MeetingControllerTest` (6): form, POST valid→redirect, POST kosong→error, list, detail,
-  detail hilang→redirect.
-- `ApplicationStartupTest` (3): konteks naik tanpa key asli, `GET /` & `GET /meetings` = 200.
+- `MeetingRepositoryTest` (1): cascade & relasi dua arah saat reload dari DB.
+- `MeetingControllerTest` (7): form, POST valid→redirect, POST kosong→error, POST saat
+  AI gagal→warning flash & tetap simpan, list, detail, detail hilang→redirect.
+- `ApplicationStartupTest` (3): konteks naik dengan placeholder key (di-pin & diverifikasi),
+  `GET /` & `GET /meetings` = 200.
 - `MeetingPersistenceIntegrationTest` (1): hasil AI tersimpan ke DB lewat `MeetingService.save`
   (H2 in-memory) — sekaligus membuktikan koleksi lazy (action items & decisions)
   ter-fetch oleh `@EntityGraph` pada `findById` (mencegah LazyInitializationException di
   halaman detail karena `open-in-view=false`).
+- `MeetingFlowIntegrationTest` (1): end-to-end lewat **controller nyata** (hanya `ChatClient`
+  yang di-mock) — POST `/meetings` lalu cek summary/keputusan/action item benar-benar
+  tersimpan di DB. Regression guard untuk bug "save sebelum generateNotes".

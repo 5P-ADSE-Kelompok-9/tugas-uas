@@ -4,8 +4,10 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.core.env.Environment;
 import org.springframework.test.web.servlet.MockMvc;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -17,7 +19,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  */
 @SpringBootTest(properties = {
         // Pakai H2 in-memory agar test tidak menyentuh DB file (./data).
-        "spring.datasource.url=jdbc:h2:mem:meetingtest;DB_CLOSE_DELAY=-1"
+        "spring.datasource.url=jdbc:h2:mem:meetingtest;DB_CLOSE_DELAY=-1",
+        // Pin placeholder: jangan ambil key asli dari environment runner.
+        "spring.ai.google.genai.api-key=not-configured"
 })
 @AutoConfigureMockMvc
 class ApplicationStartupTest {
@@ -25,9 +29,14 @@ class ApplicationStartupTest {
     @Autowired
     private MockMvc mockMvc;
 
+    @Autowired
+    private Environment env;
+
     @Test
     void contextLoadsWithDefaultPlaceholderKey() {
-        // Jika konteks gagal start (mis. key kosong), test sudah error sebelum baris ini.
+        // Konteks naik dengan placeholder; pastikan nilainya benar-benar placeholder,
+        // bukan key asli dari environment runner.
+        assertThat(env.getProperty("spring.ai.google.genai.api-key")).isEqualTo("not-configured");
     }
 
     @Test

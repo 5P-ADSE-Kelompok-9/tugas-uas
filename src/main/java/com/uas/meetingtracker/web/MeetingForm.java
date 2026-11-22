@@ -1,6 +1,7 @@
 package com.uas.meetingtracker.web;
 
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
 
 /**
  * Form input pembuatan meeting dari UI.
@@ -8,9 +9,11 @@ import jakarta.validation.constraints.NotBlank;
 public class MeetingForm {
 
     @NotBlank(message = "Judul wajib diisi")
+    @Size(max = 200, message = "Judul maksimal 200 karakter")
     private String title;
 
     @NotBlank(message = "Transkrip wajib diisi")
+    @Size(max = 50000, message = "Transkrip maksimal 50.000 karakter")
     private String transcript;
 
     public String getTitle() {

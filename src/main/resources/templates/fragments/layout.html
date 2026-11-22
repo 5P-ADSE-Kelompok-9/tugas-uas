@@ -45,7 +45,7 @@
         <a th:href="@{/meetings}">Riwayat</a>
     </div>
 </header>
-<div class="wrap">
+<div th:fragment="flash">
     <div th:if="${success}" class="flash success" th:text="${success}"></div>
     <div th:if="${warning}" class="flash warning" th:text="${warning}"></div>
 </div>

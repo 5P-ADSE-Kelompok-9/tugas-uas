@@ -77,5 +77,5 @@ src/main/resources/
 
 ## Status
 
-Selesai — aplikasi fungsional (self-host), 18 test hijau. Lihat `docs/DOKUMENTASI.md`
+Selesai — aplikasi fungsional (self-host), 19 test hijau. Lihat `docs/DOKUMENTASI.md`
 untuk dokumentasi lengkap (5W+1H Spring AI, UML, ERD, catatan eksperimen).

@@ -5,8 +5,7 @@
 <header th:replace="~{fragments/layout :: header}"></header>
 
 <div class="wrap">
-    <div th:if="${success}" class="flash success" th:text="${success}"></div>
-    <div th:if="${warning}" class="flash warning" th:text="${warning}"></div>
+    <div th:replace="~{fragments/layout :: flash}"></div>
 
     <div class="card">
         <h1 style="margin-top:0">AI Meeting Note Tracker</h1>
