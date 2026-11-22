@@ -65,7 +65,28 @@ class MeetingControllerTest {
                         .param("title", "Rapat")
                         .param("transcript", "Isi transkrip"))
                 .andExpect(status().is3xxRedirection())
-                .andExpect(redirectedUrl("/meetings/7"));
+                .andExpect(redirectedUrl("/meetings/7"))
+                .andExpect(flash().attributeExists("success"));
+    }
+
+    @Test
+    void postValidButAiFailsStillSavesAndFlashesWarning() throws Exception {
+        when(meetingService.save(any(Meeting.class))).thenAnswer(inv -> {
+            Meeting m = inv.getArgument(0);
+            ReflectionTestUtils.setField(m, "id", 8L);
+            return m;
+        });
+        when(aiNoteService.generateNotes(any(Meeting.class)))
+                .thenReturn(AiNoteService.NoteResult.fail("Layanan AI tidak dapat dihubungi."));
+
+        mockMvc.perform(post("/meetings")
+                        .param("title", "Rapat")
+                        .param("transcript", "Isi transkrip"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/meetings/8"))
+                .andExpect(flash().attributeExists("warning"));
+
+        verify(meetingService).save(any(Meeting.class)); // transkrip tetap disimpan
     }
 
     @Test

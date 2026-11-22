@@ -4,6 +4,7 @@ import com.uas.meetingtracker.domain.Meeting;
 import com.uas.meetingtracker.domain.User;
 import com.uas.meetingtracker.repository.MeetingRepository;
 import com.uas.meetingtracker.repository.UserRepository;
+import jakarta.annotation.PostConstruct;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -27,12 +28,22 @@ public class MeetingService {
         this.userRepository = userRepository;
     }
 
-    /** User default untuk semua meeting (dibuat sekali bila belum ada). */
-    @Transactional
+    /**
+     * Seed User default saat startup (single-threaded), agar request pertama tidak
+     * pernah perlu membuat user on-the-fly — mencegah race check-then-insert.
+     */
+    @PostConstruct
+    void seedDefaultUser() {
+        if (userRepository.count() == 0) {
+            userRepository.save(new User("Pengguna Demo", DEFAULT_EMAIL));
+        }
+    }
+
+    /** User default untuk semua meeting. */
+    @Transactional(readOnly = true)
     public User defaultUser() {
-        return userRepository.findAll().stream()
-                .findFirst()
-                .orElseGet(() -> userRepository.save(new User("Pengguna Demo", DEFAULT_EMAIL)));
+        return userRepository.findAll().stream().findFirst()
+                .orElseThrow(() -> new IllegalStateException("User default tidak ditemukan"));
     }
 
     @Transactional

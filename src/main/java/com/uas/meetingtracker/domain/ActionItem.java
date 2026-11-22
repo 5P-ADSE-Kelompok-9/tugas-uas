@@ -4,7 +4,7 @@ import jakarta.persistence.*;
 import jakarta.validation.constraints.NotBlank;
 
 /**
- * Tindak lanjut rapat: deskripsi tugas + PIC (penanggung jawab) + status selesai.
+ * Tindak lanjut rapat: deskripsi tugas + PIC (penanggung jawab).
  */
 @Entity
 @Table(name = "action_items")
@@ -22,9 +22,6 @@ public class ActionItem {
     @Column(length = 150)
     private String pic;
 
-    @Column(nullable = false)
-    private boolean done;
-
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "meeting_id", nullable = false)
     private Meeting meeting;
@@ -35,7 +32,6 @@ public class ActionItem {
     public ActionItem(String description, String pic) {
         this.description = description;
         this.pic = pic;
-        this.done = false;
     }
 
     public Long getId() {
@@ -56,14 +52,6 @@ public class ActionItem {
 
     public void setPic(String pic) {
         this.pic = pic;
-    }
-
-    public boolean isDone() {
-        return done;
-    }
-
-    public void setDone(boolean done) {
-        this.done = done;
     }
 
     public Meeting getMeeting() {

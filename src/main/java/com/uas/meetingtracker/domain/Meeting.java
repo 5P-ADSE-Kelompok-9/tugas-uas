@@ -125,15 +125,7 @@ public class Meeting {
         return actionItems;
     }
 
-    public void setActionItems(List<ActionItem> actionItems) {
-        this.actionItems = actionItems;
-    }
-
     public List<Decision> getDecisions() {
         return decisions;
-    }
-
-    public void setDecisions(List<Decision> decisions) {
-        this.decisions = decisions;
     }
 }
