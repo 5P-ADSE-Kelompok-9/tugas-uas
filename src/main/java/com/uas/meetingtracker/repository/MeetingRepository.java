@@ -9,9 +9,6 @@ import java.util.Optional;
 
 public interface MeetingRepository extends JpaRepository<Meeting, Long> {
 
-    /** Riwayat rapat milik user, terbaru di atas. */
-    List<Meeting> findByUserIdOrderByCreatedAtDesc(Long userId);
-
     List<Meeting> findAllByOrderByCreatedAtDesc();
 
     /**

@@ -9,8 +9,6 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
 import org.springframework.boot.test.autoconfigure.orm.jpa.TestEntityManager;
 
-import java.util.List;
-
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
@@ -48,22 +46,5 @@ class MeetingRepositoryTest {
         assertThat(loaded.getDecisions()).hasSize(1);
         assertThat(loaded.getActionItems().get(0).getMeeting().getId()).isEqualTo(loaded.getId());
         assertThat(loaded.getDecisions().get(0).getDescription()).contains("gemini");
-    }
-
-    @Test
-    void findByUserIdReturnsNewestFirst() {
-        User user = userRepository.save(new User("Sari", "sari@example.com"));
-        Meeting first = new Meeting("Pertama", "t1", user);
-        Meeting second = new Meeting("Kedua", "t2", user);
-        em.persist(first);
-        em.persist(second);
-        em.flush();
-        em.clear();
-
-        List<Meeting> result = meetingRepository.findByUserIdOrderByCreatedAtDesc(user.getId());
-
-        assertThat(result).isNotEmpty();
-        assertThat(result.get(0).getCreatedAt())
-                .isAfterOrEqualTo(result.get(result.size() - 1).getCreatedAt());
     }
 }
