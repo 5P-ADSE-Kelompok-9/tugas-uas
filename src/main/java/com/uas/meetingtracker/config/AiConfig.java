@@ -4,9 +4,6 @@ import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
-/**
- * Menyediakan {@link ChatClient} dari builder auto-configured Spring AI (Google Gemini).
- */
 @Configuration
 public class AiConfig {
 
